@@ -16,6 +16,18 @@ Earlier we defined in the web layer in the web.xml file:
 </context-param>
 
 
+Maybe we did not want to do it.
 
-But the 'production' is not the right value.
-We will have to replace it to 'integration' and then the mentioned line will be not required or necessary.
+We wanted to load profile from system properties.
+
+If we did not define a profile in the system properties then we wanted to use a default profile: production.
+
+Perhaps, we wanted to define(not an active profile only a default profile with value: production):
+<context-param>
+
+    <param-name>spring.profiles.default</param-name>
+    <param-value>production</param-value>
+
+</context-param>
+
+
