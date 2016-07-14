@@ -89,8 +89,6 @@ HTTP Status 405 `Unsupported method` is returned for every request that uses an 
 
 --------------------------------------------------
 ### How restful controllers react to unhandled excpetions?
+
 When an exception is thrown and it's not handled by the controller then the standard Tomcat error page (in HTML) is sent back instead of a JSON response containing the exception description. This might be an undesired behaviour.
 
-   * IllegalArgumentException - when the id is not exist
-
-   * NumberFormatException - when the id is a text(not a number)
