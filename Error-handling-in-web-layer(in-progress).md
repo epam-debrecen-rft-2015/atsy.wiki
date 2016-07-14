@@ -35,12 +35,15 @@ Exception handling can be shared using a class annotated with the `@ControllerAd
 --------------------------------------------------
 ###  What error page appears for exceptions?
 
-   * IllegalArgumentException - HTTP Status `500`
-
-   * NumberFormatException - HTTP Status `400`
-
-   * DefaultHandlerExceptionResolver - HTTP Status `400` (required parameter is not present)
- 
+HTTP request | Controller | Exception | Response
+-------------|------------|-----------|----------
+`GET http://localhost:8080/atsy/secure/applications_states/` | ApplicationStatesController | | HTTP 404, default Tomcat page
+`GET http://localhost:8080/atsy/secure/applications_states/asd` | ApplicationStatesController | NumberFormatException | HTTP 400, default Tomcat page, syntactically incorrect request 
+`GET http://localhost:8080/atsy/secure/applications/` | CandidateApplicationController | | HTTP 404, default Tomcat page
+`GET http://localhost:8080/atsy/secure/applications/asd` | CandidateApplicationController | NumberFormatException | HTTP 400, default Tomcat page, syntactically incorrect request
+`GET http://localhost:8080/atsy/secure/candidates/` | CandidateController | | HTTP 400, default Tomcat page, Required String parameter `order` is not present
+`GET http://localhost:8080/atsy/secure/candidates?order&sort&filter` | CandidateController | IllegalArgumentException | HTTP 500, default Tomcat page,  No enum constant com.epam.rft.atsy.service.request.SortingRequest.Order.
+`GET http://localhost:8080/atsy/secure/candidates?order=asc&sort&filter` | CandidateController | IllegalArgumentException | HTTP 500, default Tomcat page,  Property must not null or empty!
 
 --------------------------------------------------
 ### How restful controllers react to unhandled excpetions?
