@@ -32,6 +32,10 @@ https://spring.io/blog/2013/11/01/exception-handling-in-spring-mvc
 
 Exception handling can be shared using a class annotated with the `@ControllerAdvice` annotation. This approach might be usable here, but the message keys related to the exceptions must be passed to the shared exception handler somehow.
 
+### What service layer exceptions are not covered?
+
+Please see `What error page appears for exceptions?`. Note the fact that not only service layer exceptions, but even persistence layer exceptions are left uncovered, which is a serious issue.
+
 --------------------------------------------------
 ###  What error page appears for exceptions?
 
