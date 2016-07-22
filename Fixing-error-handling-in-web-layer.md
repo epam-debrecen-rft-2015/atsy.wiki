@@ -1,0 +1,36 @@
+Fixed? | HTTP request | Body | Controller | Exception | Old Response | New Response
+-------|--------------|------|------------|-----------|--------------|--------------
+:x: |`GET http://localhost:8080/atsy/secure/applications_states/` | |ApplicationStatesController | | HTTP 404, default Tomcat page | 
+:white_check_mark: |`GET http://localhost:8080/atsy/secure/applications_states/asd` | | ApplicationStatesController | NumberFormatException | HTTP 400, default Tomcat page, syntactically incorrect request | HTTP 500 ErrorResponse JSON - Exception message
+:x: |`GET http://localhost:8080/atsy/secure/application_state?applicationId=1` | | ApplicationStateController | JspTagException | HTTP 500, default Tomcat page, `javax.servlet.jsp.JspTagException: No message found under code 'application.state.title' for locale 'en'.` | 
+:x: |`GET http://localhost:8080/atsy/secure/applications/` | | CandidateApplicationController | | HTTP 404, default Tomcat page |
+:white_check_mark: | `GET http://localhost:8080/atsy/secure/applications/asd` |  |CandidateApplicationController | NumberFormatException | HTTP 400, default Tomcat page, syntactically incorrect request | HTTP 500 ErrorResponse JSON - Exception message
+:white_check_mark: | `GET http://localhost:8080/atsy/secure/candidates/` | | CandidateController | | HTTP 400, default Tomcat page, Required String parameter `order` is not present | HTTP 500 ErrorResponse JSON - Exception message
+:white_check_mark: | `GET http://localhost:8080/atsy/secure/candidates?order&sort&filter` | | CandidateController | IllegalArgumentException | HTTP 500, default Tomcat page,  No enum constant com.epam.rft.atsy.service.request.SortingRequest.Order. | HTTP 500 ErrorResponse JSON - Exception message
+:white_check_mark: | `GET http://localhost:8080/atsy/secure/candidates?order=asc&sort&filter` | | CandidateController | IllegalArgumentException | HTTP 500, default Tomcat page,  Property must not null or empty! | HTTP 500 ErrorResponse JSON - Exception message
+:white_check_mark: | `GET http://localhost:8080/atsy/secure/candidate/asd` |  |CandidateCreationController| NumberFormatException | HTTP 400, default Tomcat page, syntactically incorrect request | HTTP 500 error.jsp
+:white_check_mark: | `GET http://localhost:8080/atsy/secure/candidate/200` |  |CandidateCreationController| IllegalArgumentException | HTTP 500, default Tomcat page,  source cannot be null | HTTP 500 error.jsp
+:white_check_mark: | `POST http://localhost:8080/atsy/secure/new_application_popup` | `EMPTY`  |NewApplicationPopupController| NullPointerException | HTTP 500, default Tomcat page | HTTP 500 error.jsp
+:white_check_mark: | `POST http://localhost:8080/atsy/secure/new_application_popup` | `candidateId` or `channel.id` or `position.id` is present but invalid  |NewApplicationPopupController| DataIntegrityViolationException | HTTP Status 500, default Tomcat page, Request processing failed; nested exception is org.springframework.dao.DataIntegrityViolationException: could not execute statement; SQL [n/a]; constraint [null]; nested exception is org.hibernate.exception.ConstraintViolationException: could not execute statement | HTTP 500 error.jsp
+:white_check_mark: | `POST http://localhost:8080/atsy/secure/new_application_popup` | `candidateId` is missing  |NewApplicationPopupController| IllegalArgumentException | HTTP Status 500, default Tomcat page, Request processing failed; nested exception is org.springframework.dao.InvalidDataAccessApiUsageException: The given id must not be null!; nested exception is java.lang.IllegalArgumentException: The given id must not be null! | HTTP 500 error.jsp
+:white_check_mark: | `POST http://localhost:8080/atsy/secure/new_application_popup` | `channel.id` is missing  |NewApplicationPopupController| NullPointerException | HTTP Status 500, default Tomcat page | HTTP 500 error.jsp
+:white_check_mark: | `POST http://localhost:8080/atsy/secure/new_application_popup` | `position.id` is missing  |NewApplicationPopupController| NullPointerException | HTTP Status 500, default Tomcat page | HTTP 500 error.jsp
+:x: | `POST http://localhost:8080/atsy/secure/new_application_popup` | `candidateId` is not a number, for example `asd` |NewApplicationPopupController|  | HTTP Status 302, redirects to `/atsy/secure/candidate/null` **NULL** |
+:x: |`POST http://localhost:8080/atsy/secure/new_application_popup` | `channel.id` is not a number, for example `asd` |NewApplicationPopupController|  | HTTP Status 302, redirects to `/atsy/secure/candidate/id`, but **DOES NOT SAVE** |
+:x: |`POST http://localhost:8080/atsy/secure/password/manage` | ANY |PasswordChangeController| ClassCastException | HTTP Status 500, default Tomcat page, `Request processing failed; nested exception is java.lang.ClassCastException: java.lang.String cannot be cast to com.epam.rft.atsy.service.security.UserDetailsAdapter`. The exception might be cause by the fact, that using Postman we are not logged in. Therefore we were unable to investigate here.
+
+#### Plain text is returned instead of JSON
+
+Fixed? | HTTP request | Body | Controller | Old Notice | Current Notice
+-------|--------------|------|------------|------------|----------------
+:white_check_mark: | `POST http://localhost:8080/atsy/secure/channels` | `EMPTY` | ChannelController |
+:white_check_mark: | `POST http://localhost:8080/atsy/secure/channels` | `{}` | ChannelController | Már létezik csatorna "null" néven ! -> How is it possible that `null` exists? | Assertion failed
+:heavy_exclamation_mark: | `POST http://localhost:8080/atsy/secure/channels` | `{ "name": "" }` | ChannelController | `@Valid` is missing from the `saveOrUpdate` method | `@Valid` is still missing, but JSON is returned
+:white_check_mark: | `POST http://localhost:8080/atsy/secure/channels` | Any valid but duplicated request | ChannelController | | 
+:white_check_mark: | `POST http://localhost:8080/atsy/secure/positions` | `EMPTY` | PositionController | |
+:x: | `POST http://localhost:8080/atsy/secure/positions` | `{}`| PositionController | Már létezik pozíció "null" néven ! -> How is it possible that `null` exists? | The strange `null` error is still present
+:heavy_exclamation_mark: | `POST http://localhost:8080/atsy/secure/positions` | `{ "name": "" }` | PositionController | `@Valid` is missing from the `saveOrUpdate` method | `@Valid` is still missing, but JSON is returned
+:white_check_mark: | `POST http://localhost:8080/atsy/secure/positions` | Any valid but duplicated request | PositionController | |
+:white_check_mark: | `POST http://localhost:8080/atsy/secure/candidate` | `EMPTY` | SingleCandidateController | |
+:heavy_exclamation_mark: | `POST http://localhost:8080/atsy/secure/candidate` | `{ "name": "asd", "email": "asd@asd.hu", "phone": 1, "languageSkill": 11 }` | SingleCandidateController | Missing validation message key for `CandidateDTO.languageSkill` | Message is still missing but JSON is returned
+:heavy_exclamation_mark: | `POST http://localhost:8080/atsy/secure/candidate` | `{ "name": "asd", "email": "asd@asd.hu", "languageSkill": 1 }` | SingleCandidateController | Missing phone number does not cause validation error | Still no validation error
