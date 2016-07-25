@@ -1,25 +1,3 @@
-### There is no class with the `@ControllerAdvice` annotation as required by the AC. Why is it missing?
-
-First let me explain my findings about the Spring Framerwork's exception handling mechanism. As seen in the `handlerExceptionResolver()` method (line *817*) and the `addDefaultHandlerExceptionResolvers(List<HandlerExceptionResolver> exceptionResolvers)` method (line *867*) of the  `org.springframework.web.servlet.config.annotation.WebMvcConfigurationSupport` class, Spring by default uses a `HandlerExceptionResolverComposite` object to handle exceptions. This object maintains an internal list of exception handlers. In case of an exception these exception handlers are called in the order as they were added to this list.
-
-The first element in the list is an instance of `ExceptionHandlerExceptionResolver` that searches for methods annotated with the `@ExceptionHandler` annotation and classes with the `@ControllerAdvice` annotation. Then comes an instance of the `ResponseStatusExceptionResolver` that searches for the `@ResponseStatus` annotation on the thrown exception. The last one is the `DefaultHandlerExceptionResolver` that renders the default error page for all exceptions with an appropriate error code.
-
-This composite has **0** as its `order` value. `order` determines the order in which the `HandlerExceptionResolver` instances will be called. When you're creating a new `HandlerExceptionResolver` to resolve specific exceptions it must be given an `order` value. If the `order` is less than **0** then the resolver will placed before the `HandlerExceptionResolverComposite` in the chain. 
-
-If you take a look at the source code of the `org.springframework.web.servlet.DispatcherServlet` class' `processHandlerException` method (line *1187*) you can see how the resolver chain works.
-
-I've struggled for more than a day with this chain and could not get the `@ControllerAdvice` and the `UncheckedExceptionResolver` (that implements `HandlerExceptionResolver`) to work together properly, because as far as I know, there's no such ordering to make possible the error handling as described in the AC.
-
-If the `UncheckedExceptionResolver` is placed before the `HandlerExceptionResolverComposite` then it will catch all `RuntimeExceptions`, so the `@ControllerAdvice` classes will not be able to catch them. On the other hand, if `UncheckedExceptionResolver` is placed after the composite class, then it will never be called, since the `DefaultHandlerExceptionResolver` is a "catch-all" resolver.
-
-One solution would be to give the `UncheckedExceptionResolver` the highest priority and maintain a list of runtime exceptions that should not be handled, but with Csaba we decided to remove the `@ControllerAdvice` class from the picture and introduce a new `TopLevelExceptionResolver` that precedes `UncheckedExceptionResolver` in the chain and does the job of the original `@ControllerAdvice` class. A `DefaultExceptionResolver` was added after these two classes to catch all uncaught exceptions and prevent the Spring's `DefaultHandlerExceptionResolver` from catching them. With this configuration the error handling works as requested, although it's not what's been asked for.
-
-The custom exception handlers form a chain that looks like this:
-
-1. `TopLevelExceptionResolver`
-1. `UncheckedExceptionResolver`
-1. `DefaultExceptionResolver` (not to be confused with `DefaultHandlerExceptionResolver`)
-
 ###  What error page appears for exceptions?
 
 Please read the *Error handling in web layer* wiki page first.
@@ -71,3 +49,25 @@ Fixed? | HTTP request | Body | Controller |   Old Note  | Current Note
 :heavy_exclamation_mark: | `POST http://localhost:8080/atsy/secure/candidate` | `{ "name": "asd", "email": "asd@asd.hu", "languageSkill": 1 }` | SingleCandidateController | Missing phone number does not cause validation error | Still no validation error but JSON is returned
 
 When using an unsupported method on any of the controllers, HTTP 405 `Method Not Allowed` along the appropriate body (HTML/JSON) is returned.
+
+### [OUTDATED!] There is no class with the `@ControllerAdvice` annotation as required by the AC. Why is it missing?
+
+First let me explain my findings about the Spring Framerwork's exception handling mechanism. As seen in the `handlerExceptionResolver()` method (line *817*) and the `addDefaultHandlerExceptionResolvers(List<HandlerExceptionResolver> exceptionResolvers)` method (line *867*) of the  `org.springframework.web.servlet.config.annotation.WebMvcConfigurationSupport` class, Spring by default uses a `HandlerExceptionResolverComposite` object to handle exceptions. This object maintains an internal list of exception handlers. In case of an exception these exception handlers are called in the order as they were added to this list.
+
+The first element in the list is an instance of `ExceptionHandlerExceptionResolver` that searches for methods annotated with the `@ExceptionHandler` annotation and classes with the `@ControllerAdvice` annotation. Then comes an instance of the `ResponseStatusExceptionResolver` that searches for the `@ResponseStatus` annotation on the thrown exception. The last one is the `DefaultHandlerExceptionResolver` that renders the default error page for all exceptions with an appropriate error code.
+
+This composite has **0** as its `order` value. `order` determines the order in which the `HandlerExceptionResolver` instances will be called. When you're creating a new `HandlerExceptionResolver` to resolve specific exceptions it must be given an `order` value. If the `order` is less than **0** then the resolver will placed before the `HandlerExceptionResolverComposite` in the chain. 
+
+If you take a look at the source code of the `org.springframework.web.servlet.DispatcherServlet` class' `processHandlerException` method (line *1187*) you can see how the resolver chain works.
+
+I've struggled for more than a day with this chain and could not get the `@ControllerAdvice` and the `UncheckedExceptionResolver` (that implements `HandlerExceptionResolver`) to work together properly, because as far as I know, there's no such ordering to make possible the error handling as described in the AC.
+
+If the `UncheckedExceptionResolver` is placed before the `HandlerExceptionResolverComposite` then it will catch all `RuntimeExceptions`, so the `@ControllerAdvice` classes will not be able to catch them. On the other hand, if `UncheckedExceptionResolver` is placed after the composite class, then it will never be called, since the `DefaultHandlerExceptionResolver` is a "catch-all" resolver.
+
+One solution would be to give the `UncheckedExceptionResolver` the highest priority and maintain a list of runtime exceptions that should not be handled, but with Csaba we decided to remove the `@ControllerAdvice` class from the picture and introduce a new `TopLevelExceptionResolver` that precedes `UncheckedExceptionResolver` in the chain and does the job of the original `@ControllerAdvice` class. A `DefaultExceptionResolver` was added after these two classes to catch all uncaught exceptions and prevent the Spring's `DefaultHandlerExceptionResolver` from catching them. With this configuration the error handling works as requested, although it's not what's been asked for.
+
+The custom exception handlers form a chain that looks like this:
+
+1. `TopLevelExceptionResolver`
+1. `UncheckedExceptionResolver`
+1. `DefaultExceptionResolver` (not to be confused with `DefaultHandlerExceptionResolver`)
